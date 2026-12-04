@@ -1,10 +1,10 @@
 # Job Description Skill Ontology & Requirement Extraction System
 
-**Team Members:** Mahisa S, Kaviya P
+**Team Member:** Mahisa S
 
 ## 🚀 Live Demo
 
-**Deployed Application:** https://job-description-skill-ontology.onrender.com/
+**Deployed Application:**https://job-description-skill-ontology.onrender.com
 
 ## 📌 Project Overview
 
