@@ -2175,11 +2175,6 @@
         <button onclick="handleLogout()" class="btn-logout"><i class="fa-solid fa-right-from-bracket"></i> Sign Out</button>
       </li>
     </ul>
-
-    <div class="team-badge">
-      <div style="font-weight:600; color:var(--text-subtle)">Project Developers</div>
-      <div style="font-weight:700; color:var(--primary)">Mahisa S & Kaviya P</div>
-    </div>
   </aside>
 
   <!-- MAIN CONTENT WRAPPER (NORMAL USER DASHBOARD) -->
@@ -3570,8 +3565,16 @@
       if(!isActive) el.classList.add('active');
     }
 
+    function clearAuthMessages() {
+      ['loginSuccess', 'loginError', 'regError', 'hrLoginSuccess', 'hrLoginError', 'hrRegError'].forEach(id => {
+        const el = document.getElementById(id);
+        if(el) el.style.display = 'none';
+      });
+    }
+
     function selectPortal(portal) {
       activePortal = portal;
+      clearAuthMessages();
       const userChoiceCard = document.getElementById('portalChoiceUser');
       const hrChoiceCard = document.getElementById('portalChoiceHR');
       const normalBlock = document.getElementById('normalUserAuthBlock');
@@ -3692,9 +3695,42 @@
       }
     }
 
+    function showAuthError(elId, message) {
+      const errEl = document.getElementById(elId);
+      if(errEl) {
+        errEl.textContent = message;
+        errEl.style.display = 'block';
+      }
+    }
+
+    function isValidAuthEmail(email) {
+      const cleaned = (email || '').trim();
+      return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleaned);
+    }
+
+    function validateRegistrationFields({ full_name, email, password, confirm_password, company_name, requireCompany }) {
+      if(!full_name || !full_name.trim()) {
+        return "Please enter your full name.";
+      }
+      if(requireCompany && (!company_name || !company_name.trim())) {
+        return "Company Name is required for HR / Recruiter registration.";
+      }
+      if(!isValidAuthEmail(email)) {
+        return "Please enter a valid email address.";
+      }
+      if(!password) {
+        return "Please enter a password.";
+      }
+      if(password !== confirm_password) {
+        return "Passwords do not match.";
+      }
+      return null;
+    }
+
     function showLoginCard(e) {
       if(e) e.preventDefault();
       selectPortal('user');
+      clearAuthMessages();
       document.getElementById('loginCard').style.display = 'block';
       document.getElementById('registerCard').style.display = 'none';
     }
@@ -3702,6 +3738,7 @@
     function showRegisterCard(e) {
       if(e) e.preventDefault();
       selectPortal('user');
+      clearAuthMessages();
       document.getElementById('loginCard').style.display = 'none';
       document.getElementById('registerCard').style.display = 'block';
     }
@@ -3709,6 +3746,7 @@
     function showHRLoginCard(e) {
       if(e) e.preventDefault();
       selectPortal('hr');
+      clearAuthMessages();
       document.getElementById('hrLoginCard').style.display = 'block';
       document.getElementById('hrRegisterCard').style.display = 'none';
     }
@@ -3716,6 +3754,7 @@
     function showHRRegisterCard(e) {
       if(e) e.preventDefault();
       selectPortal('hr');
+      clearAuthMessages();
       document.getElementById('hrLoginCard').style.display = 'none';
       document.getElementById('hrRegisterCard').style.display = 'block';
     }
@@ -3738,7 +3777,20 @@
       const password = document.getElementById('loginPassword').value;
       const remember = document.getElementById('rememberMe').checked;
 
-      document.getElementById('loginError').style.display = 'none';
+      clearAuthMessages();
+
+      if(!email || !email.trim()) {
+        showAuthError('loginError', "Please enter your email.");
+        return;
+      }
+      if(!isValidAuthEmail(email)) {
+        showAuthError('loginError', "Please enter a valid email address.");
+        return;
+      }
+      if(!password) {
+        showAuthError('loginError', "Please enter your password.");
+        return;
+      }
 
       try {
         const res = await fetch("/api/auth/login", {
@@ -3761,9 +3813,7 @@
         checkAuthSession();
 
       } catch(err) {
-        const errEl = document.getElementById('loginError');
-        errEl.textContent = err.message || "Invalid email or password.";
-        errEl.style.display = 'block';
+        showAuthError('loginError', err.message || "Invalid email or password.");
       }
     }
 
@@ -3773,7 +3823,20 @@
       const password = document.getElementById('hrLoginPassword').value;
       const remember = document.getElementById('hrRememberMe').checked;
 
-      document.getElementById('hrLoginError').style.display = 'none';
+      clearAuthMessages();
+
+      if(!email || !email.trim()) {
+        showAuthError('hrLoginError', "Please enter your work email.");
+        return;
+      }
+      if(!isValidAuthEmail(email)) {
+        showAuthError('hrLoginError', "Please enter a valid work email address.");
+        return;
+      }
+      if(!password) {
+        showAuthError('hrLoginError', "Please enter your password.");
+        return;
+      }
 
       try {
         const res = await fetch("/api/auth/login", {
@@ -3796,9 +3859,7 @@
         checkAuthSession();
 
       } catch(err) {
-        const errEl = document.getElementById('hrLoginError');
-        errEl.textContent = err.message;
-        errEl.style.display = 'block';
+        showAuthError('hrLoginError', err.message || "Invalid work email or password.");
       }
     }
 
@@ -3809,7 +3870,20 @@
       const password = document.getElementById('regPassword').value;
       const confirm_password = document.getElementById('regConfirmPassword').value;
 
-      document.getElementById('regError').style.display = 'none';
+      clearAuthMessages();
+
+      const validationError = validateRegistrationFields({
+        full_name,
+        email,
+        password,
+        confirm_password,
+        company_name: null,
+        requireCompany: false
+      });
+      if(validationError) {
+        showAuthError('regError', validationError);
+        return;
+      }
 
       try {
         const res = await fetch("/api/auth/register", {
@@ -3831,9 +3905,7 @@
         successEl.style.display = 'block';
 
       } catch(err) {
-        const errEl = document.getElementById('regError');
-        errEl.textContent = err.message;
-        errEl.style.display = 'block';
+        showAuthError('regError', err.message || "Registration failed.");
       }
     }
 
@@ -3846,7 +3918,20 @@
       const password = document.getElementById('hrRegPassword').value;
       const confirm_password = document.getElementById('hrRegConfirmPassword').value;
 
-      document.getElementById('hrRegError').style.display = 'none';
+      clearAuthMessages();
+
+      const validationError = validateRegistrationFields({
+        full_name,
+        email,
+        password,
+        confirm_password,
+        company_name,
+        requireCompany: true
+      });
+      if(validationError) {
+        showAuthError('hrRegError', validationError);
+        return;
+      }
 
       try {
         const res = await fetch("/api/auth/register", {
@@ -3868,9 +3953,7 @@
         successEl.style.display = 'block';
 
       } catch(err) {
-        const errEl = document.getElementById('hrRegError');
-        errEl.textContent = err.message;
-        errEl.style.display = 'block';
+        showAuthError('hrRegError', err.message || "HR Registration failed.");
       }
     }
 
